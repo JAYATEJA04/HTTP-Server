@@ -1,10 +1,18 @@
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
+import http from "http";
+import fs from "fs";
+import path from "path";
+import { dirname } from "path";
+import { fileURLToPath } from "url";
+// const fs = require("fs");
+// const path = require("path");
 
 const server = http.createServer((req, res) => {
   // console.log("Raw request", req);
   const requiredPath = req.url;
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = dirname(__filename);
+
+  // console.log(__dirname, "&", __filename);
 
   if (requiredPath === "/greet" && req.method === "GET") {
     res.writeHead(200, { "content-type": "application/json" });

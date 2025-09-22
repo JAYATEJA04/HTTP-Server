@@ -5,7 +5,7 @@ const server = net.createServer((socket) => {
 
   socket.on("data", (data) => {
     const request = data.toString();
-    console.log("Recieved:", request);
+    // console.log("Recieved:", request);
 
     const response = "HTTP/1.1 200 OK\n\n Hello World!";
     socket.write(response);
