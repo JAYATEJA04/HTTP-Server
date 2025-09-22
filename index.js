@@ -1,47 +1,35 @@
-import http from "http";
-import fs from "fs";
-import path from "path";
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-// const fs = require("fs");
-// const path = require("path");
+import net from "net";
 
-const server = http.createServer((req, res) => {
-  // console.log("Raw request", req);
-  const requiredPath = req.url;
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
+const server = net.createServer((socket) => {
+  socket.on("data", (buffer) => {
+    const request = buffer.toString();
+    console.log("Raw request:\n", request);
 
-  // console.log(__dirname, "&", __filename);
+    const [requestLine] = request.split("\r\n");
+    const [method, path] = requestLine.split(" ");
 
-  if (requiredPath === "/greet" && req.method === "GET") {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(
-      JSON.stringify({ message: "Hello from my server, result for greeting." })
-    );
-  } else if (requiredPath === "/time" && req.method === "GET") {
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(
-      JSON.stringify({
-        message: "Hello, the time is:",
-        time: new Date().toISOString(),
-      })
-    );
-  } else if (requiredPath === "/index.html" && req.method === "GET") {
-    const pathfile = path.join(__dirname, "static", "index.html");
-    fs.readFile(pathfile, (err, data) => {
-      if (err) {
-        res.writeHead(500, { "content-type": "text/plain" });
-        res.end("Internal server error");
-      } else {
-        res.writeHead(200, { "content-type": "text/html" });
-        res.end(data);
-      }
-    });
-  } else {
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "Not found." }));
-  }
+    let body = "";
+    if (path === "/") {
+      body = "<h1>Home page</h1>";
+    } else if (path === "/about") {
+      body = "<h1>About page</h1>";
+    } else if (path === "/self") {
+      body = "<h1>Bonjour, comment ca va?</h1>";
+    } else {
+      body = "<h1>error 404 not found</h1>";
+    }
+
+    const response =
+      `HTTP/1.1 200 OK\r\n` +
+      `Content-Type: text/html\r\n` +
+      `Content-Length: ${Buffer.byteLength(body)}\r\n` +
+      `Connection: close\r\n` +
+      `\r\n` +
+      body;
+
+    socket.write(response);
+    socket.end();
+  });
 });
 
 server.listen(3000, () => {
