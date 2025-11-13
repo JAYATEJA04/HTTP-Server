@@ -9,29 +9,26 @@ const __dirname = dirname(__filename);
 
 const server = net.createServer((socket) => {
   let socketBuffer = Buffer.alloc(0);
-  // console.log(
-  //   "Client connected: ",
-  //   socket.remoteAddress + ":",
-  //   socket.remotePort
-  // );
+  // console.log("socketBuffer: ", socket.remotePort);
 
   socket.on("data", (chunk) => {
     socketBuffer = Buffer.concat([socketBuffer, chunk]);
-    // console.log("the chunk is: ", socketBuffer);
 
-    // while (socketBuffer) {
     const headerEnd = socketBuffer.indexOf("\r\n\r\n");
+
     if (headerEnd === -1) {
-      console.log("Not over mate!");
+      console.log("its over mate!");
     }
-    // console.log("you are inside");
 
     const headerPart = socketBuffer.toString("utf-8", 0, headerEnd);
+    console.log("\nnew line\n\nheader part:\n ", headerPart);
     const headerLines = headerPart.split("\r\n");
+    console.log("\n\nheader lines: ", headerLines);
 
     const requestLine = headerLines.shift();
-
+    console.log("\n\nrequest line: ", requestLine);
     const [method, urlPath] = requestLine.split(" ");
+    console.log("method: ", method, "\nurl path: ", urlPath);
 
     const headers = {};
     for (const line of headerLines) {
@@ -44,6 +41,7 @@ const server = net.createServer((socket) => {
       const value = line.slice(idx + 1).trim();
       headers[name] = value;
     }
+    console.log("headers: ", headers);
 
     const respond = (statusCode, statusText, resHeaders, resBody) => {
       const bodyBuf = Buffer.isBuffer(resBody)
@@ -53,6 +51,7 @@ const server = net.createServer((socket) => {
       if (!resHeaders["Content-Length"]) {
         resHeaders["Content-Length"] = bodyBuf.length;
       }
+
       if (!resHeaders["Connection"]) {
         resHeaders["Connection"] =
           headers["connection"] &&
@@ -84,38 +83,46 @@ const server = net.createServer((socket) => {
         } else {
           respond(
             200,
-            "OK",
+            "OKk",
             { "Content-Type": "text/html; charset=utf-8" },
             data
           );
           socket.end();
         }
       });
-    } else if (method === "GET" && urlPath === "/about") {
+    } else if (method === "GET" && urlPath === "/russian") {
+      const filePath = path.join(__dirname, "static", "index2.html");
+      fs.readFile(filePath, (err, data) => {
+        if (err) {
+          respond(
+            500,
+            "Internal Server Error",
+            { "Content-Type": "text/plain; charset = utf-8" },
+            "Internal Server Error"
+          );
+          socket.end();
+        } else {
+          respond(
+            200,
+            "OK",
+            { "Content-Type": "text/html; charset=utf-8" },
+            data
+          );
+          socket.end;
+        }
+      });
+    } else {
       respond(
         200,
         "OK",
-        { "Content-Type": "text/html; charset=utf-8" },
-        "<h1>this is about page</h1>"
-      );
-      socket.end();
-    } else {
-      respond(
-        404,
-        "Not Found",
         { "Content-Type": "text/html; charset=utf-8" },
         "<h1>error 404 not found!!</h1>"
       );
       socket.end();
     }
-    // }
-  });
-
-  socket.on("end", () => {
-    console.log("Client disconnected.");
   });
 });
 
 server.listen(3000, () => {
-  console.log("Server listening to port 3000");
+  console.log("Listen to port localhost:3000");
 });

@@ -7,63 +7,48 @@ import { dirname } from "path";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// const filePath = path.join(__dirname, "");
-
 const server = net.createServer((socket) => {
   let socketBuffer = Buffer.alloc(0);
+  // console.log(
+  //   "Client connected: ",
+  //   socket.remoteAddress + ":",
+  //   socket.remotePort
+  // );
 
   socket.on("data", (chunk) => {
     socketBuffer = Buffer.concat([socketBuffer, chunk]);
-    // console.log("The socketBuffer is: ", socketBuffer);
+    // console.log("the chunk is: ", socketBuffer);
 
-    // while (true) {
+    // while (socketBuffer) {
     const headerEnd = socketBuffer.indexOf("\r\n\r\n");
     if (headerEnd === -1) {
-      console.log("It's over mate!");
+      console.log("Not over mate!");
     }
+    // console.log("you are inside");
 
     const headerPart = socketBuffer.toString("utf-8", 0, headerEnd);
-    console.log("HeaderPart is: ", headerPart);
     const headerLines = headerPart.split("\r\n");
-    // console.log("Header lines is: ", headerLines);
+
     const requestLine = headerLines.shift();
-    console.log("Request line is: ", requestLine);
 
     const [method, urlPath] = requestLine.split(" ");
-    console.log(
-      "well, the method is: ",
-      method,
-      " and the urlPath is: ",
-      urlPath
-    );
 
     const headers = {};
     for (const line of headerLines) {
       const idx = line.indexOf(":");
-      if (idx === -1) continue;
+      if (idx === -1) {
+        continue;
+      }
+
       const name = line.slice(0, idx).trim().toLowerCase();
       const value = line.slice(idx + 1).trim();
       headers[name] = value;
     }
-    // console.log("headers is: ", headers);
-
-    const expectedBodyLength =
-      parseInt(headers["content-length"] || "0", 10) || 0;
-    const totalRequestLength = headerEnd + 4;
-    console.log("the length of the request is: ", totalRequestLength);
-
-    // console.log("expected body length is: ", expectedBodyLength);
-    // console.log("the type of headers is: ", typeof headers);
-
-    // console.log("index of: ", headers["content-length"]);
-
-    // }
 
     const respond = (statusCode, statusText, resHeaders, resBody) => {
       const bodyBuf = Buffer.isBuffer(resBody)
         ? resBody
-        : Buffer.from(String(resBody), "utf8");
-      resHeaders = Object.assign({}, resHeaders);
+        : Buffer.from(String(resBody), "utf-8");
 
       if (!resHeaders["Content-Length"]) {
         resHeaders["Content-Length"] = bodyBuf.length;
@@ -73,20 +58,16 @@ const server = net.createServer((socket) => {
           headers["connection"] &&
           headers["connection"].toLowerCase() === "keep-alive";
       }
-
       const statusLine = `HTTP/1.1 ${statusCode} ${statusText}\r\n`;
       const headerLines = Object.entries(resHeaders)
         .map(([k, v]) => `${k}: ${v}\r\n`)
         .join("");
       socket.write(
         Buffer.concat([
-          Buffer.from(statusLine + headerLines + "\r\n", "utf8"),
+          Buffer.from(statusLine + headerLines + "\r\n", "utf-8"),
           bodyBuf,
         ])
       );
-      if (resHeaders["Connection"].toLowerCase() === "close") {
-        socket.end();
-      }
     };
 
     if ((method === "GET" && urlPath === "/") || urlPath === "/index.html") {
@@ -96,7 +77,7 @@ const server = net.createServer((socket) => {
           respond(
             500,
             "Internal Server Error",
-            { "Content-Type": "text/plain; charset=utf-8" },
+            { "Content-Type": "text/plain; charset = utf-8" },
             "Internal Server Error"
           );
           socket.end();
@@ -115,25 +96,26 @@ const server = net.createServer((socket) => {
         200,
         "OK",
         { "Content-Type": "text/html; charset=utf-8" },
-        "<h1>error 404 not found</h1>"
+        "<h1>this is about page</h1>"
       );
       socket.end();
-      console.log("hi");
     } else {
       respond(
         404,
         "Not Found",
         { "Content-Type": "text/html; charset=utf-8" },
-        "<h1>error 404 not found</h1>"
+        "<h1>error 404 not found!!</h1>"
       );
       socket.end();
-      console.log("hiii");
     }
+    // }
   });
 
-  socket.on("end", () => {});
+  socket.on("end", () => {
+    console.log("Client disconnected.");
+  });
 });
 
 server.listen(3000, () => {
-  console.log("Server running at http://localhost:3000");
+  console.log("Server listening to port 3000");
 });
