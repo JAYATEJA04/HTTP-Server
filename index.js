@@ -10,6 +10,12 @@ const __dirname = dirname(__filename);
 const server = net.createServer((socket) => {
   let socketBuffer = Buffer.alloc(0);
   // console.log("socketBuffer: ", socket.remotePort);
+  let rawRequest = "";
+  let requestSize = 0;
+  const maxRequestSize = 1 * 1024 * 1024;
+  const requestTimeoutMs = 30000;
+  let contentLength = -1;
+  let headersCompleted = false;
 
   socket.on("data", (chunk) => {
     socketBuffer = Buffer.concat([socketBuffer, chunk]);
@@ -25,6 +31,7 @@ const server = net.createServer((socket) => {
     const headerLines = headerPart.split("\r\n");
     console.log("\n\nheader lines: ", headerLines);
 
+    //request line
     const requestLine = headerLines.shift();
     console.log("\n\nrequest line: ", requestLine);
     const [method, urlPath] = requestLine.split(" ");
